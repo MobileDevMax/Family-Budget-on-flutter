@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(FamilyBudgetApp());
+
+class FamilyBudgetApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Family Budget',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: BudgetHomePage(),
+    );
+  }
+}
+
+class Expense {
+  final String title;
+  final double amount;
+  final DateTime date;
+
+  Expense({required this.title, required this.amount, required this.date});
+}
+
+class BudgetHomePage extends StatefulWidget {
+  @override
+  _BudgetHomePageState createState() => _BudgetHomePageState();
+}
+
+class _BudgetHomePageState extends State<BudgetHomePage> {
+  final List<Expense> _expenses = [];
+
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _amountController = TextEditingController();
+
+  void _addExpense() {
+    String title = _titleController.text.trim();
+    String amountText = _amountController.text.trim();
+
+    if (title.isEmpty || amountText.isEmpty) {
+      return;
+    }
+
+    double? amount = double.tryParse(amountText);
+    if (amount == null || amount <= 0) {
+      return;
+    }
+
+    setState(() {
+      _expenses.add(Expense(
+        title: title,
+        amount: amount,
+        date: DateTime.now(),
+      ));
+    });
+
+    _titleController.clear();
+    _amountController.clear();
+  }
+
+  void _showAddExpenseDialog() {
+    showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+              title: Text('Add New Expense'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: _titleController,
+                    decoration: InputDecoration(labelText: 'Title'),
+                  ),
+                  TextField(
+                    controller: _amountController,
+                    decoration: InputDecoration(labelText: 'Amount'),
+                    keyboardType:
+                        TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    _addExpense();
+                    Navigator.of(context).pop();
+                  },
+                  child: Text('Add'),
+                ),
+              ],
+            ));
+  }
+
+  double get _totalExpenses {
+    return _expenses.fold(0, (sum, item) => sum + item.amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Family Budget'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Text(
+              'Total Expenses: \$${_totalExpenses.toStringAsFixed(2)}',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          Expanded(
+            child: _expenses.isEmpty
+                ? Center(child: Text('No expenses added yet.'))
+                : ListView.builder(
+                    itemCount: _expenses.length,
+                    itemBuilder: (ctx, index) {
+                      final expense = _expenses[index];
+                      return ListTile(
+                        title: Text(expense.title),
+                        subtitle: Text(
+                            '${expense.date.year}-${expense.date.month.toString().padLeft(2, '0')}-${expense.date.day.toString().padLeft(2, '0')}'),
+                        trailing: Text(
+                          '\$${expense.amount.toStringAsFixed(2)}',
+                          style: TextStyle(
+                              color: Colors.red, fontWeight: FontWeight.bold),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddExpenseDialog,
+        child: Icon(Icons.add),
+        tooltip: 'Add Expense',
+      ),
+    );
+  }
+}
